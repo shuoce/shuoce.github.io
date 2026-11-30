@@ -190,7 +190,7 @@ button{
 
 .topbar{
     position:sticky;
-    top:18px;
+    top:0;
     z-index:100;
     display:flex;
     align-items:center;
@@ -602,9 +602,15 @@ button{
     overflow:hidden;
     display:flex;
     flex-direction:column;
-    justify-content:center;
+    justify-content:flex-start;
     padding:30px;
     border-radius:32px;
+}
+
+.info-card .time-extra{
+    margin-top:auto;
+    padding-top:16px;
+    border-top:1px solid rgba(255,255,255,.07);
 }
 
 .info-card::after{
@@ -1038,7 +1044,7 @@ main > .category:has(> .section-content:not(.show)){
     overflow:hidden;
     border-radius:14px;
     color:var(--primary);
-    background:rgba(255,255,255,.06);
+    background:rgba(255,255,255,.075);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);
     font-size:22px;
     transition:transform .22s cubic-bezier(.2,.8,.3,1);
@@ -1050,10 +1056,11 @@ main > .category:has(> .section-content:not(.show)){
 
 .card-favicon img{
     display:block;
-    width:28px;
-    height:28px;
+    width:27px;
+    height:27px;
+    border-radius:7px;
     object-fit:contain;
-    filter:drop-shadow(0 3px 6px rgba(0,0,0,.35));
+    filter:drop-shadow(0 2px 5px rgba(0,0,0,.3));
 }
 
 /* 每日一言与页脚 */
