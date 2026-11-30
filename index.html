@@ -266,15 +266,16 @@ button{
 
 .quick-nav a{
     flex:none;
-    max-width:110px;
+    max-width:120px;
     overflow:hidden;
-    padding:8px 12px;
+    padding:7px 12px;
     border-radius:10px;
     color:var(--muted);
     text-decoration:none;
     text-overflow:ellipsis;
     white-space:nowrap;
-    font-size:12px;
+    font-size:14px;
+    line-height:1.4;
 }
 
 .quick-nav a:hover{
@@ -287,8 +288,8 @@ button{
     display:grid;
     place-items:center;
     flex:none;
-    width:38px;
-    height:38px;
+    width:36px;
+    height:36px;
     border:1px solid transparent;
     border-radius:12px;
     color:var(--text);
@@ -497,7 +498,7 @@ button{
     width:300px;
     height:300px;
     border-radius:50%;
-    background:rgba(86,214,255,.12);
+    background:rgba(86,214,255,.06);
 }
 
 .hero-gif{
@@ -566,7 +567,7 @@ button{
 .hero-desc{
     position:relative;
     z-index:1;
-    max-width:570px;
+    max-width:31em;
     color:#b4c5d8;
     line-height:1.85;
     font-size:14px;
@@ -675,10 +676,10 @@ button{
 .search-panel{
     display:flex;
     align-items:center;
-    gap:12px;
-    padding:12px;
-    margin:22px 0;
-    border-radius:22px;
+    gap:10px;
+    padding:10px;
+    margin:16px 0;
+    border-radius:20px;
 }
 
 .search-panel select,
@@ -689,11 +690,12 @@ button{
 }
 
 .search-panel select{
-    min-width:105px;
-    padding:15px;
-    border-radius:14px;
+    min-width:98px;
+    padding:12px 13px;
+    border-radius:12px;
     color:var(--text);
     background:rgba(255,255,255,.08);
+    font-size:14px;
 }
 
 .search-panel option{
@@ -703,7 +705,8 @@ button{
 .search-panel input{
     flex:1;
     min-width:0;
-    padding:15px 8px;
+    padding:12px 14px;
+    border-left:1px solid rgba(255,255,255,.09);
     color:var(--text);
     background:transparent;
     font-size:15px;
@@ -726,8 +729,8 @@ button{
     display:flex;
     align-items:center;
     gap:8px;
-    padding:15px 22px;
-    border-radius:14px;
+    padding:12px 20px;
+    border-radius:12px;
     color:#07111f;
     font-weight:800;
     background:linear-gradient(
@@ -887,9 +890,9 @@ main > .category:has(> .section-content:not(.show)){
     width:38px;
     height:38px;
     border-radius:12px;
-    color:var(--primary);
-    background:linear-gradient(145deg,rgba(86,214,255,.18),rgba(141,124,255,.12));
-    box-shadow:inset 0 0 0 1px rgba(86,214,255,.18);
+    color:var(--cat-accent,var(--primary));
+    background:linear-gradient(145deg,var(--cat-accent-soft,rgba(86,214,255,.18)),rgba(255,255,255,.03));
+    box-shadow:inset 0 0 0 1px var(--cat-accent-line,rgba(86,214,255,.18));
     font-size:17px;
 }
 
@@ -2300,6 +2303,27 @@ async function resolveNavigationApi() {
     return direct ? API_DIRECT : API_PROXY;
 }
 
+const CATEGORY_ACCENTS = [
+    { main: "#56d6ff", soft: "rgba(86,214,255,.18)", line: "rgba(86,214,255,.20)" },
+    { main: "#a78bfa", soft: "rgba(167,139,250,.18)", line: "rgba(167,139,250,.20)" },
+    { main: "#ff8bd1", soft: "rgba(255,139,209,.16)", line: "rgba(255,139,209,.20)" },
+    { main: "#5ef2b8", soft: "rgba(94,242,184,.15)", line: "rgba(94,242,184,.20)" },
+    { main: "#ffc46b", soft: "rgba(255,196,107,.16)", line: "rgba(255,196,107,.20)" }
+];
+
+function paintCategoryAccent(section, index) {
+    const accent = CATEGORY_ACCENTS[index % CATEGORY_ACCENTS.length];
+    section.style.setProperty("--cat-accent", accent.main);
+    section.style.setProperty("--cat-accent-soft", accent.soft);
+    section.style.setProperty("--cat-accent-line", accent.line);
+}
+
+function paintAllCategoryAccents(root = document) {
+    root.querySelectorAll(".category").forEach((section, index) => {
+        paintCategoryAccent(section, index);
+    });
+}
+
 function getCategoryTitle(category) {
     return category.title || category.name || category.id || "未命名分类";
 }
@@ -2359,6 +2383,7 @@ function createCategoryElement(category, index) {
     const section = document.createElement("section");
     section.className = "category";
     section.dataset.kvCategory = "true";
+    paintCategoryAccent(section, index);
 
     const contentId = getCategoryContentId(category, index);
 
@@ -2467,6 +2492,7 @@ function renderNavigation(data) {
 
     updateQuickNavigation(data.categories);
     upgradeSectionCounts();
+    paintAllCategoryAccents();
 }
 
 const NAV_CACHE_KEY = "shuoce_nav_cache_v1";
@@ -3694,7 +3720,7 @@ runWhenIdle(() => engine.replenishPool(), 4000);
         tryNextFavicon();
     }
 
-    function upgradeSectionCounts(root = document) {
+function upgradeSectionCounts(root = document) {
     root.querySelectorAll?.(".category").forEach(section => {
         if (section.querySelector(".section-count")) return;
         const name = section.querySelector(".section-name");
@@ -3716,6 +3742,7 @@ document.querySelectorAll(".mail-link").forEach(link => {
 });
 
 upgradeSectionCounts();
+paintAllCategoryAccents();
 
 function upgradeWebsiteCards(root = document) {
         if (root.nodeType === Node.ELEMENT_NODE && root.matches?.("main .card")) {
