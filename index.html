@@ -1001,6 +1001,22 @@ main > .category:has(> .section-content:not(.show)){
     opacity:1;
 }
 
+.card[data-pinned="1"]{
+    border-color:rgba(86,214,255,.32);
+}
+
+.card[data-pinned="1"] .card-title::after{
+    content:"钉";
+    margin-left:6px;
+    padding:1px 5px;
+    border-radius:4px;
+    color:#04121f;
+    background:var(--primary);
+    font-size:9px;
+    font-weight:700;
+    vertical-align:middle;
+}
+
 .card:active{
     transform:translateY(-1px) scale(.995);
 }
@@ -1987,6 +2003,17 @@ main > .category:has(> .section-content:not(.show)){
         <div class="section-content show" id="commonContent">
             <div class="grid">
                 <a
+                    class="card"
+                    data-pinned="1"
+                    href="https://szfilehelper.weixin.qq.com/"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                    <i class="bi bi-send"></i>
+                    <div class="card-title">微信文件传输助手</div>
+                    <div class="card-desc">跨设备传文件 · 官方网页版</div>
+                </a>
+
+                <a
                     class="card card-chatgpt"
                     href="https://chatgpt.com"
                     target="_blank"
@@ -2387,6 +2414,17 @@ bindStaticCategoryEvents();
    Cloudflare KV 动态导航
 ========================= */
 
+/* 钉死的卡片：不走 KV、不走网络，代理无论如何改不了它们 */
+const FIXED_CARDS = [
+    {
+        id: "fixed-wechat-filehelper",
+        title: "微信文件传输助手",
+        description: "跨设备传文件 · 官方网页版",
+        url: "https://szfilehelper.weixin.qq.com/",
+        icon: "bi-send"
+    }
+];
+
 const API_DIRECT = "https://shuoce-navigation.shuoce.workers.dev/api/navigation";
 const API_PROXY = "https://proxyd.picpi.top/https://shuoce-navigation.shuoce.workers.dev/api/navigation";
 const API_ROUTE_KEY = "shuoce_nav_route_v1";
@@ -2474,7 +2512,7 @@ function validateNavigation(raw) {
         throw new Error("卡片数量异常，可能是被篡改或空数据");
     }
 
-    return { ...raw, categories };
+    return applyFixedCards({ ...raw, categories });
 }
 
 /* 主通道失败自动换备用通道，并把结论写回缓存（开关梯子后自愈） */
@@ -2489,6 +2527,38 @@ async function fetchNavigationWithFallback() {
         rememberNavigationApi(secondary === API_DIRECT);
         return data;
     }
+}
+
+/** 取 host（失败返回空串） */
+function hostOf(value) {
+    try {
+        return new URL(value).hostname.toLowerCase();
+    } catch (error) {
+        return "";
+    }
+}
+
+/**
+ * 注入固定卡片，并从 KV 数据里剔除同名/同域/近似域的卡片
+ * —— 防止代理把这张卡改成仿冒域名，也防止重复显示
+ */
+function applyFixedCards(data) {
+    if (!data || !Array.isArray(data.categories) || !data.categories.length) return data;
+
+    const pinnedHosts = FIXED_CARDS.map(card => hostOf(card.url)).filter(Boolean);
+    const isPinned = value => {
+        const host = hostOf(value);
+        if (!host) return false;
+        return pinnedHosts.some(base => host === base || host.endsWith("." + base) || host.includes(base));
+    };
+
+    data.categories.forEach(category => {
+        if (!Array.isArray(category.cards)) return;
+        category.cards = category.cards.filter(card => !isPinned(card.url));
+    });
+
+    data.categories[0].cards.unshift(...FIXED_CARDS.map(card => ({ ...card, pinned: true })));
+    return data;
 }
 
 /* 统一冷色相，只靠色相区分，不再各用饱和色 */
@@ -2554,6 +2624,7 @@ function normaliseIcon(icon, fallback) {
 function createNavigationCard(card) {
     const link = document.createElement("a");
     link.className = `card ${card.className || ""}`.trim();
+    if (card.pinned) link.dataset.pinned = "1";
     link.href = safeUrl(card.url);
     link.target = "_blank";
     link.rel = "noopener noreferrer";
