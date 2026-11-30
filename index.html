@@ -2395,7 +2395,9 @@ const API_ROUTE_KEY = "shuoce_nav_route_v1";
 function pickNavigationApi() {
     try {
         const cached = JSON.parse(localStorage.getItem(API_ROUTE_KEY) || "null");
-        if (cached && Date.now() - cached.at < 86400000) {
+        // 直连结论只信 5 分钟（开关梯子后能迅速纠正），代理结论信 12 小时
+        const ttl = cached && cached.direct ? 300000 : 43200000;
+        if (cached && Date.now() - cached.at < ttl) {
             return cached.direct ? API_DIRECT : API_PROXY;
         }
     } catch (error) {
@@ -2414,7 +2416,7 @@ function rememberNavigationApi(direct) {
 
 function probeNavigationApi() {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
+    const timer = setTimeout(() => controller.abort(), 1500);
     return fetch(API_DIRECT, {
         method: "GET",
         headers: { Accept: "application/json" },
@@ -2433,6 +2435,30 @@ async function resolveNavigationApi() {
     const direct = await probeNavigationApi();
     rememberNavigationApi(direct);
     return direct ? API_DIRECT : API_PROXY;
+}
+
+async function requestNavigation(api) {
+    const response = await withTimeout(
+        api,
+        { method: "GET", headers: { Accept: "application/json" }, cache: "default" },
+        6000
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+}
+
+/* 主通道失败自动换备用通道，并把结论写回缓存（开关梯子后自愈） */
+async function fetchNavigationWithFallback() {
+    const primary = await resolveNavigationApi();
+    const secondary = primary === API_DIRECT ? API_PROXY : API_DIRECT;
+    try {
+        return await requestNavigation(primary);
+    } catch (error) {
+        console.warn("导航主通道失败，切换备用通道：", error);
+        const data = await requestNavigation(secondary);
+        rememberNavigationApi(secondary === API_DIRECT);
+        return data;
+    }
 }
 
 /* 统一冷色相，只靠色相区分，不再各用饱和色 */
@@ -2644,22 +2670,7 @@ function renderCachedNavigation() {
 
 async function loadNavigationFromKV() {
     try {
-        const navigationApi = await resolveNavigationApi();
-        const response = await withTimeout(
-            navigationApi,
-            {
-                method: "GET",
-                headers: { Accept: "application/json" },
-                cache: "default"
-            },
-            5000
-        );
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        const data = await response.json();
+        const data = await fetchNavigationWithFallback();
         renderNavigation(data);
         try {
             localStorage.setItem(NAV_CACHE_KEY, JSON.stringify(data));
