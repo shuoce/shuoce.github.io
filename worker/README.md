@@ -49,3 +49,17 @@ const API_BASE = "https://shuoce-navigation.shuoce.workers.dev";   // 原来带 
 
 - Cloudflare → Security → WAF → Rate limiting rules：`/api/admin/*` 按 IP 每分钟 10 次
 - 给 Worker 绑定自定义域名，减少 `workers.dev` 在国内的解析问题
+
+## 部署记录（2026-11-30 已由 Minis 通过 Cloudflare API 完成）
+
+- 账户：`32a59fa02e5cc69cf06977fdcb43807b`
+- Worker：`shuoce-navigation`，路由 `/api/navigation`、`/api/admin/navigation`
+- 绑定：`NAVIGATION_KV` → KV `SHUOCE_NAVIGATION`（`c4aae5c0fdac4e62a8bdcb986499c7b0`），键名 `navigation`
+- `ADMIN_TOKEN` 已轮换为 40 位随机串，旧口令作废
+- 实测：读取 `200`（5 分类 22 卡片）；错误口令连续 9 次 `401`，第 10 次起 `429`；正确口令写入 `200` 且数据幂等
+
+### 踩过的坑
+
+- 用 API 上传脚本时**不要省略 bindings**：不带 bindings 会把 KV 与 Secret 一起清掉，必须显式带上 `kv_namespace` 与 `secret_text`（secret 需要 `text` 字段）
+- 纯内存计数器在多 isolate 下不生效，限流必须落 KV（键 `rl:<ip>:<窗口序号>`，TTL 600s）
+- 全局写入窗口 60 秒 30 次，本地连续压测时会先撞到它，属正常
