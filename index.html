@@ -198,11 +198,19 @@ button{
     gap:20px;
     min-height:64px;
     padding:12px 18px;
-    margin-bottom:70px;
+    margin-bottom:32px;
     border:1px solid var(--border);
     border-radius:20px;
-    background:rgba(7,17,31,.88);
+    background:rgba(7,17,31,.96);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    backdrop-filter:blur(14px) saturate(140%);
     box-shadow:0 12px 40px rgba(0,0,0,.2);
+    transition:box-shadow .2s ease, background .2s ease;
+}
+
+.topbar.scrolled{
+    background:rgba(6,14,26,.985);
+    box-shadow:0 18px 46px rgba(0,0,0,.42);
 }
 
 .brand{
@@ -794,10 +802,43 @@ button{
 
 /* 分类与卡片 */
 
+main{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:16px;
+    align-items:start;
+}
+
+main > .hero,
+main > .search-panel,
+main > .banner,
+main > .quote-box,
+main > .category{
+    grid-column:1 / -1;
+    margin-top:0;
+}
+
+/* 折叠状态的分组压缩成两列胶囊，避免一列空条占满整屏 */
+main > .category:has(> .section-content:not(.show)){
+    grid-column:span 1;
+    margin-top:0;
+}
+
 .category{
     padding:26px;
-    margin-top:22px;
+    margin-top:0;
     border-radius:28px;
+}
+
+@media(max-width:640px){
+    main{
+        grid-template-columns:1fr;
+        gap:14px;
+    }
+
+    main > .category:has(> .section-content:not(.show)){
+        grid-column:1 / -1;
+    }
 }
 
 .category:has(> .section-content:not(.show)){
@@ -1038,16 +1079,58 @@ button{
 }
 
 .footer{
-    padding:30px 0 0;
+    padding:26px 0 4px;
     color:#71859d;
     text-align:center;
     font-size:12px;
-    line-height:2;
+    line-height:1.9;
+}
+
+.footer-meta{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    gap:6px 10px;
+    margin-bottom:10px;
+}
+
+.footer-meta .dot{
+    color:#3d4f66;
+}
+
+.footer-stats{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:8px;
+}
+
+.footer .stat{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:4px 11px;
+    border-radius:999px;
+    background:rgba(255,255,255,.05);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+}
+
+.footer .stat i{
+    color:var(--primary);
+    font-size:11px;
 }
 
 .footer a{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
     color:var(--primary);
     text-decoration:none;
+}
+
+.footer a:hover{
+    text-decoration:underline;
 }
 
 /* 播放器 */
@@ -1890,25 +1973,20 @@ button{
 </main>
 
 <footer class="footer">
-    <div id="runtime">🚀 已运行 0 天</div>
-    © 2026 shuoce.eu.cc
-    <br>
-    <a href="#" class="mail-link" data-u="shuo" data-d="shuoce.eu.cc" rel="nofollow">
-        <i class="bi bi-envelope"></i>
-        <span class="mail-text">邮箱</span>
-    </a>
-    <br>
-    <span>
-        👀
-        <span id="busuanzi_value_site_pv"></span>
-        次访问
-    </span>
-    &nbsp; · &nbsp;
-    <span>
-        🌍
-        <span id="busuanzi_value_site_uv"></span>
-        位访客
-    </span>
+    <div class="footer-meta">
+        <span id="runtime">已运行 0 天</span>
+        <span class="dot">·</span>
+        <a href="#" class="mail-link" data-u="shuo" data-d="shuoce.eu.cc" rel="nofollow">
+            <i class="bi bi-envelope"></i>
+            <span class="mail-text">邮箱</span>
+        </a>
+        <span class="dot">·</span>
+        <span>© 2026 shuoce.eu.cc</span>
+    </div>
+    <div class="footer-stats">
+        <span class="stat"><i class="bi bi-eye"></i><span id="busuanzi_value_site_pv">--</span> 次访问</span>
+        <span class="stat"><i class="bi bi-people"></i><span id="busuanzi_value_site_uv">--</span> 位访客</span>
+    </div>
 </footer>
 </div>
 
@@ -3092,6 +3170,15 @@ document.addEventListener("click", event => {
 window.addEventListener("resize", () => {
     applyBallPosition(parseInt(musicBall.style.bottom, 10) || 16);
 });
+
+/* 顶栏滚动加深，避免内容透色干扰阅读 */
+(function initTopbarShadow() {
+    const bar = document.querySelector(".topbar");
+    if (!bar) return;
+    const sync = () => bar.classList.toggle("scrolled", window.scrollY > 8);
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+})();
 
 /* 初始化停靠状态与位置 */
 (function initPlayerDock() {
