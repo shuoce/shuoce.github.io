@@ -1479,19 +1479,22 @@ button{
         height:36px;
     }
 
-    .card-title,
-    .card-desc{
+    .card-title{
         overflow:hidden;
         white-space:nowrap;
         text-overflow:ellipsis;
-    }
-
-    .card-title{
         font-size:14px;
     }
 
     .card-desc{
+        display:-webkit-box;
+        overflow:hidden;
+        -webkit-box-orient:vertical;
+        -webkit-line-clamp:2;
+        line-clamp:2;
         font-size:11px;
+        line-height:1.45;
+        white-space:normal;
     }
 }
 
