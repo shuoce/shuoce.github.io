@@ -216,3 +216,14 @@ GitHub Pages
 </p><p align="center">
   <sub>© 2026 Shuoce · SHUOCE NAVIGATION</sub>
 </p>
+
+---
+
+✦ 图标本地化（性能约定）
+
+为防止跨境图标源拖慢首屏，站点图标全部存放于 `Personalization/icons/`，首页通过内联映射表引用，不发起任何第三方图标请求。
+
+- 命名规则：域名去掉 `www.` 后把 `.` 换成 `_`，后缀 `.png`，例如 `bilibili.com` → `bilibili_com.png`
+- 尺寸：64×64 PNG，透明背景
+- 新增站点时：把图标放进目录，并在 `index.html` 中 `LOCAL_ICONS` 映射表补一行
+- 画面资源统一 WebP：`background.webp`、`Personalization/gif.webp`（GIF 保留作回退）

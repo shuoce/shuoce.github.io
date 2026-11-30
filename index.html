@@ -7,34 +7,15 @@
 <meta name="description" content="硕策导航 · 个人智能导航首页">
 <title>硕策 · 智能导航</title>
 
-<link rel="icon" type="image/jpeg" href="https://img.baidu.re/i/2026/08/swgwn4.jpg?v=2">
-<link rel="apple-touch-icon" href="https://img.baidu.re/i/2026/08/swgwn4.jpg?v=2">
-    
-<!-- 头像与播放器封面优先下载 -->
-<link
-    rel="preload"
-    as="image"
-    href="https://img.baidu.re/i/2026/08/swgwn4.jpg"
-    fetchpriority="high">
+<link rel="icon" type="image/jpeg" href="Personalization/avatar-128.jpg">
+<link rel="apple-touch-icon" href="Personalization/avatar-128.jpg">
 
+<!-- 首屏关键图：本地，仅此一张 -->
 <link
     rel="preload"
     as="image"
-    href="Personalization/avatar.png"
+    href="Personalization/avatar-128.jpg"
     fetchpriority="high">
-
-<link
-    rel="preload"
-    as="image"
-    href="Personalization/player-icon.png"
-    fetchpriority="high">
-
-<!-- 装饰 GIF 降低优先级，避免影响首屏 -->
-<link
-    rel="preload"
-    as="image"
-    href="Personalization/gif.gif"
-    fetchpriority="low">
 
 <!-- Bootstrap Icons 非阻塞加载 -->
 <link
@@ -48,13 +29,6 @@
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </noscript>
-
-<!-- 音乐预加载 -->
-<link
-    rel="preload"
-    as="audio"
-    href="Personalization/Music/Music/cheese.mp3"
-    type="audio/mpeg">
 
 <style>
 /* =========================
@@ -82,6 +56,33 @@
 
 html{
     scroll-behavior:smooth;
+    -webkit-text-size-adjust:100%;
+}
+
+::selection{
+    color:#04121f;
+    background:rgba(86,214,255,.85);
+}
+
+*::-webkit-scrollbar{
+    width:10px;
+    height:10px;
+}
+
+*::-webkit-scrollbar-track{
+    background:transparent;
+}
+
+*::-webkit-scrollbar-thumb{
+    border:2px solid transparent;
+    border-radius:999px;
+    background:rgba(255,255,255,.16);
+    background-clip:content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover{
+    background:rgba(86,214,255,.45);
+    background-clip:content-box;
 }
 
 body{
@@ -104,7 +105,7 @@ body::before{
             rgba(5,21,39,.88),
             rgba(18,10,50,.94)
         ),
-        url("background.jpg") center/cover no-repeat;
+        url("background.webp") center/cover no-repeat;
 }
 
 body::after{
@@ -601,6 +602,8 @@ button{
     font-size:clamp(36px,5vw,58px);
     font-weight:800;
     letter-spacing:-2px;
+    font-variant-numeric:tabular-nums;
+    font-feature-settings:"tnum" 1;
 }
 
 .date{
@@ -779,6 +782,15 @@ button{
     border-radius:28px;
 }
 
+.category:has(> .section-content:not(.show)){
+    padding-top:16px;
+    padding-bottom:16px;
+}
+
+.category:has(> .section-content:not(.show)) .section-head{
+    margin-bottom:0;
+}
+
 .section-head{
     display:flex;
     align-items:center;
@@ -792,19 +804,34 @@ button{
 .section-name{
     display:flex;
     align-items:center;
-    gap:11px;
-    font-size:18px;
+    gap:12px;
+    font-size:19px;
     font-weight:800;
+    letter-spacing:.3px;
+}
+
+.section-count{
+    margin-left:2px;
+    padding:2px 9px;
+    border-radius:999px;
+    color:var(--muted);
+    background:rgba(255,255,255,.07);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.3px;
 }
 
 .section-icon{
     display:grid;
     place-items:center;
-    width:34px;
-    height:34px;
-    border-radius:11px;
+    width:38px;
+    height:38px;
+    border-radius:12px;
     color:var(--primary);
-    background:rgba(86,214,255,.1);
+    background:linear-gradient(145deg,rgba(86,214,255,.18),rgba(141,124,255,.12));
+    box-shadow:inset 0 0 0 1px rgba(86,214,255,.18);
+    font-size:17px;
 }
 
 .arrow{
@@ -833,39 +860,87 @@ button{
 
 .grid{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-    gap:15px;
+    grid-template-columns:repeat(auto-fill,minmax(184px,1fr));
+    gap:14px;
 }
 
 .card{
     position:relative;
     isolation:isolate;
     overflow:hidden;
-    min-height:145px;
-    padding:22px;
-    border:1px solid rgba(255,255,255,.09);
-    border-radius:21px;
+    display:flex;
+    flex-direction:column;
+    min-height:138px;
+    padding:20px;
+    border:1px solid rgba(255,255,255,.085);
+    border-radius:20px;
     color:var(--text);
     text-decoration:none;
-    background:var(--card);
+    background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.032));
     transition:
-        transform .2s ease,
-        border-color .2s ease,
-        background .2s ease;
+        transform .22s cubic-bezier(.2,.8,.3,1),
+        border-color .22s ease,
+        background .22s ease,
+        box-shadow .22s ease;
+    -webkit-tap-highlight-color:transparent;
+}
+
+.card::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    border-radius:inherit;
+    background:radial-gradient(120% 90% at 0% 0%,rgba(86,214,255,.16),transparent 60%);
+    opacity:0;
+    transition:opacity .22s ease;
+    pointer-events:none;
 }
 
 .card:hover{
-    transform:translateY(-2px);
-    border-color:rgba(86,214,255,.45);
-    background:var(--card-hover);
+    transform:translateY(-4px);
+    border-color:rgba(86,214,255,.5);
+    background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.045));
+    box-shadow:0 18px 38px -20px rgba(86,214,255,.55);
+}
+
+.card:hover::after{
+    opacity:1;
+}
+
+.card:active{
+    transform:translateY(-1px) scale(.995);
+}
+
+.card:focus-visible{
+    outline:2px solid rgba(86,214,255,.65);
+    outline-offset:2px;
+}
+
+.section-content.show .card{
+    animation:cardIn .38s cubic-bezier(.2,.8,.3,1) both;
+}
+
+.section-content.show .card:nth-child(1){animation-delay:0ms}
+.section-content.show .card:nth-child(2){animation-delay:35ms}
+.section-content.show .card:nth-child(3){animation-delay:70ms}
+.section-content.show .card:nth-child(4){animation-delay:105ms}
+.section-content.show .card:nth-child(5){animation-delay:140ms}
+.section-content.show .card:nth-child(6){animation-delay:175ms}
+.section-content.show .card:nth-child(7){animation-delay:210ms}
+.section-content.show .card:nth-child(n+8){animation-delay:245ms}
+
+@keyframes cardIn{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:translateY(0)}
 }
 
 .card i{
     display:inline-grid;
     place-items:center;
-    width:45px;
-    height:45px;
-    margin-bottom:20px;
+    width:46px;
+    height:46px;
+    margin-bottom:16px;
     border-radius:14px;
     color:var(--primary);
     background:rgba(86,214,255,.1);
@@ -873,14 +948,16 @@ button{
 }
 
 .card-title{
-    font-size:16px;
+    font-size:15.5px;
     font-weight:800;
+    letter-spacing:.2px;
 }
 
 .card-desc{
-    margin-top:7px;
+    margin-top:6px;
     color:var(--muted);
-    font-size:13px;
+    font-size:12.5px;
+    line-height:1.5;
 }
 
 .card-chatgpt i{color:#8dffcf}
@@ -893,21 +970,28 @@ button{
 .card-favicon{
     display:inline-grid;
     place-items:center;
-    width:45px;
-    height:45px;
-    margin-bottom:20px;
+    width:46px;
+    height:46px;
+    margin-bottom:16px;
     overflow:hidden;
     border-radius:14px;
     color:var(--primary);
-    background:rgba(86,214,255,.1);
-    font-size:23px;
+    background:rgba(255,255,255,.06);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);
+    font-size:22px;
+    transition:transform .22s cubic-bezier(.2,.8,.3,1);
+}
+
+.card:hover .card-favicon{
+    transform:scale(1.05) rotate(-3deg);
 }
 
 .card-favicon img{
     display:block;
-    width:30px;
-    height:30px;
+    width:28px;
+    height:28px;
     object-fit:contain;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.35));
 }
 
 /* 每日一言与页脚 */
@@ -1118,7 +1202,7 @@ button{
             rgba(225,241,250,.9),
             rgba(239,236,255,.94)
         ),
-        url("background.jpg") center/cover no-repeat;
+        url("background.webp") center/cover no-repeat;
 }
 
 .light-mode .topbar,
@@ -1210,8 +1294,21 @@ button{
     }
 
     .card{
-        min-height:135px;
-        padding:16px;
+        min-height:126px;
+        padding:15px 14px;
+        border-radius:17px;
+    }
+
+    .category{
+        border-radius:22px;
+    }
+
+    .card-favicon,
+    .card i{
+        width:42px;
+        height:42px;
+        margin-bottom:12px;
+        border-radius:12px;
     }
 
     .music-player{
@@ -1303,7 +1400,7 @@ button{
     <a href="#" class="brand">
         <span class="brand-mark">
             <img
-                src="https://img.baidu.re/i/2026/08/swgwn4.jpg"
+                src="Personalization/avatar-128.jpg"
                 alt="硕策头像"
                 fetchpriority="high"
                 decoding="async">
@@ -1433,11 +1530,16 @@ button{
     <section class="hero">
         <div class="hero-main">
             <div class="hero-gif">
-                <img
-                    src="Personalization/gif.gif"
-                    alt="装饰动图"
-                    loading="lazy"
-                    decoding="async">
+                <picture>
+                    <source srcset="Personalization/gif.webp" type="image/webp">
+                    <img
+                        src="Personalization/gif.gif"
+                        alt="装饰动图"
+                        loading="lazy"
+                        decoding="async"
+                        width="160"
+                        height="160">
+                </picture>
             </div>
 
             <div class="eyebrow">
@@ -2024,6 +2126,11 @@ function createCategoryElement(category, index) {
     name.append(iconBox);
     name.appendChild(document.createTextNode(getCategoryTitle(category)));
 
+    const countBadge = document.createElement("span");
+    countBadge.className = "section-count";
+    countBadge.textContent = String(getCategoryCards(category).length);
+    name.appendChild(countBadge);
+
     const arrow = document.createElement("i");
     arrow.className = index === 0 ? "bi bi-chevron-down arrow open" : "bi bi-chevron-down arrow";
 
@@ -2104,6 +2211,22 @@ function renderNavigation(data) {
     }
 
     updateQuickNavigation(data.categories);
+    upgradeSectionCounts();
+}
+
+const NAV_CACHE_KEY = "shuoce_nav_cache_v1";
+
+function renderCachedNavigation() {
+    try {
+        const raw = localStorage.getItem(NAV_CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (!cached || !Array.isArray(cached.categories) || !cached.categories.length) return false;
+        renderNavigation(cached);
+        return true;
+    } catch (error) {
+        return false;
+    }
 }
 
 async function loadNavigationFromKV() {
@@ -2115,7 +2238,7 @@ async function loadNavigationFromKV() {
                 headers: { Accept: "application/json" },
                 cache: "default"
             },
-            8000
+            5000
         );
 
         if (!response.ok) {
@@ -2124,6 +2247,11 @@ async function loadNavigationFromKV() {
 
         const data = await response.json();
         renderNavigation(data);
+        try {
+            localStorage.setItem(NAV_CACHE_KEY, JSON.stringify(data));
+        } catch (error) {
+            /* 存储写满时忽略，不影响渲染 */
+        }
         console.log("Cloudflare KV 导航加载成功");
     } catch (error) {
         console.warn("KV 导航加载失败，保留默认导航：", error);
@@ -3056,23 +3184,61 @@ function loadStatisticsScript() {
     document.body.appendChild(script);
 }
 
+// 本地缓存优先：二次访问秒出卡片，再静默校验 KV
+function startNavigationBoot() {
+    renderCachedNavigation();
+    loadNavigationFromKV();
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startNavigationBoot, { once: true });
+} else {
+    startNavigationBoot();
+}
+
 runWhenIdle(async () => {
     await Promise.allSettled([
-        loadNavigationFromKV(),
         loadWeather(),
-        loadHitokoto(),
-        engine.replenishPool() // 后台静默充能背景音乐候选池
+        loadHitokoto()
     ]);
 
     loadStatisticsScript();
-}, 2500);
+}, 1200);
+
+runWhenIdle(() => engine.replenishPool(), 4000);
 
 /* =========================
    自动 Favicon 补全逻辑
 ========================= */
 
 (function () {
-    const FAVICON_PROXY = "https://proxyd.picpi.top/";
+    // 图标全部本地化：零外链请求，首屏不再等跨境图标
+    const ICON_DIR = "Personalization/icons/";
+    const LOCAL_ICONS = {
+            "baoku.one": "baoku_one.png",
+            "bilibili.com": "bilibili_com.png",
+            "chatgpt.com": "chatgpt_com.png",
+            "douyin.com": "douyin_com.png",
+            "dy.kukutool.com": "dy_kukutool_com.png",
+            "flowus.cn": "flowus_cn.png",
+            "flysheep6.com": "flysheep6_com.png",
+            "gequbao.com": "gequbao_com.png",
+            "idaohang123.com": "idaohang123_com.png",
+            "juzixiazai.com": "juzixiazai_com.png",
+            "qqmp3.vip": "qqmp3_vip.png",
+            "sharebin.eu": "sharebin_eu.png",
+            "shuoce-duanju.shuoce.workers.dev": "shuoce-duanju_shuoce_workers_dev.png",
+            "shuoce1.ccwu.cc": "shuoce1_ccwu_cc.png",
+            "shuocemovie.onrender.com": "shuocemovie_onrender_com.png",
+            "steambk.com": "steambk_com.png",
+            "szfilehelper.weixin.qq.com": "szfilehelper_weixin_qq_com.png",
+            "who.1ms.dog": "who_1ms_dog.png",
+            "x.com": "x_com.png",
+            "youtube.com": "youtube_com.png",
+            "youxi.ggonav.com": "youxi_ggonav_com.png",
+            "zip0.com": "zip0_com.png",
+            "zz123.com": "zz123_com.png"
+    };
 
     function getAutomaticFavicons(url) {
         try {
@@ -3080,12 +3246,9 @@ runWhenIdle(async () => {
             if (target.protocol !== "http:" && target.protocol !== "https:") {
                 return [];
             }
-            const hostname = target.hostname;
-            return [
-                FAVICON_PROXY + "https://icons.duckduckgo.com/ip3/" + encodeURIComponent(hostname) + ".ico",
-                FAVICON_PROXY + target.origin + "/favicon.ico",
-                FAVICON_PROXY + target.origin + "/favicon.png"
-            ];
+            const hostname = target.hostname.toLowerCase().replace(/^www\./, "");
+            const file = LOCAL_ICONS[hostname];
+            return file ? [ICON_DIR + file] : [];
         } catch {
             return [];
         }
@@ -3122,9 +3285,10 @@ runWhenIdle(async () => {
 
         const image = document.createElement("img");
         image.alt = "网站图标";
+        image.width = 30;
+        image.height = 30;
         image.loading = "lazy";
         image.decoding = "async";
-        image.referrerPolicy = "no-referrer";
 
         let currentIndex = 0;
 
@@ -3149,7 +3313,22 @@ runWhenIdle(async () => {
         tryNextFavicon();
     }
 
-    function upgradeWebsiteCards(root = document) {
+    function upgradeSectionCounts(root = document) {
+    root.querySelectorAll?.(".category").forEach(section => {
+        if (section.querySelector(".section-count")) return;
+        const name = section.querySelector(".section-name");
+        const grid = section.querySelector(".grid");
+        if (!name || !grid) return;
+        const badge = document.createElement("span");
+        badge.className = "section-count";
+        badge.textContent = String(grid.querySelectorAll(":scope > .card").length);
+        name.appendChild(badge);
+    });
+}
+
+upgradeSectionCounts();
+
+function upgradeWebsiteCards(root = document) {
         if (root.nodeType === Node.ELEMENT_NODE && root.matches?.("main .card")) {
             const icon = root.querySelector(":scope > i");
             if (icon) createFaviconBox(root, icon);
