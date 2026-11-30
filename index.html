@@ -2059,8 +2059,53 @@ bindStaticCategoryEvents();
    Cloudflare KV 动态导航
 ========================= */
 
-const NAVIGATION_API =
-    "https://proxyd.picpi.top/https://shuoce-navigation.shuoce.workers.dev/api/navigation";
+const API_DIRECT = "https://shuoce-navigation.shuoce.workers.dev/api/navigation";
+const API_PROXY = "https://proxyd.picpi.top/https://shuoce-navigation.shuoce.workers.dev/api/navigation";
+const API_ROUTE_KEY = "shuoce_nav_route_v1";
+
+/* 直连优先、代理兜底：直连可用时不再经过第三方（探测结果缓存 1 天） */
+function pickNavigationApi() {
+    try {
+        const cached = JSON.parse(localStorage.getItem(API_ROUTE_KEY) || "null");
+        if (cached && Date.now() - cached.at < 86400000) {
+            return cached.direct ? API_DIRECT : API_PROXY;
+        }
+    } catch (error) {
+        /* 缓存损坏时忽略 */
+    }
+    return null;
+}
+
+function rememberNavigationApi(direct) {
+    try {
+        localStorage.setItem(API_ROUTE_KEY, JSON.stringify({ direct: !!direct, at: Date.now() }));
+    } catch (error) {
+        /* 存储不可用时忽略 */
+    }
+}
+
+function probeNavigationApi() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    return fetch(API_DIRECT, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: controller.signal
+    })
+        .then(response => response.ok)
+        .catch(() => false)
+        .finally(() => clearTimeout(timer));
+}
+
+async function resolveNavigationApi() {
+    const cached = pickNavigationApi();
+    if (cached) return cached;
+
+    const direct = await probeNavigationApi();
+    rememberNavigationApi(direct);
+    return direct ? API_DIRECT : API_PROXY;
+}
 
 function getCategoryTitle(category) {
     return category.title || category.name || category.id || "未命名分类";
@@ -2248,8 +2293,9 @@ function renderCachedNavigation() {
 
 async function loadNavigationFromKV() {
     try {
+        const navigationApi = await resolveNavigationApi();
         const response = await withTimeout(
-            NAVIGATION_API,
+            navigationApi,
             {
                 method: "GET",
                 headers: { Accept: "application/json" },

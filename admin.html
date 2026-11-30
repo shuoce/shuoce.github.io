@@ -24,6 +24,22 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     
     <style>
+        .route-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .route-hint b {
+            font-weight: 700;
+        }
+
         :root {
             --bg: #07111f;
             --panel: rgba(12, 27, 45, 0.75);
@@ -898,6 +914,8 @@
                     </button>
                     <input type="file" id="importFileInput" accept=".json" hidden>
 
+                    <span class="route-hint" title="写入通道：直连为当前最佳状态">通道：<b id="apiRouteHint">探测中</b></span>
+
                     <button id="authBtn" class="btn btn-glass btn-sm">
                         <i class="bi bi-key"></i> <span id="authBtnText">Token</span>
                     </button>
@@ -1074,7 +1092,63 @@
         (() => {
             'use strict';
 
-            const API_BASE = "https://proxyd.picpi.top/https://shuoce-navigation.shuoce.workers.dev";
+            const API_DIRECT = "https://shuoce-navigation.shuoce.workers.dev";
+            const API_PROXY = "https://proxyd.picpi.top/https://shuoce-navigation.shuoce.workers.dev";
+            const API_ROUTE_KEY = "shuoce_admin_route_v1";
+
+            /* 管理请求优先直连：代理会看到 ADMIN_TOKEN，能直连就绝不过代理 */
+            let API_BASE = API_PROXY;
+            let API_ROUTE = "proxy";
+
+            function cachedRoute() {
+                try {
+                    const cached = JSON.parse(localStorage.getItem(API_ROUTE_KEY) || "null");
+                    if (cached && Date.now() - cached.at < 3600000) return cached.direct;
+                } catch (error) {
+                    /* 忽略损坏缓存 */
+                }
+                return null;
+            }
+
+            function applyRoute(direct) {
+                API_BASE = direct ? API_DIRECT : API_PROXY;
+                API_ROUTE = direct ? "direct" : "proxy";
+                try {
+                    localStorage.setItem(API_ROUTE_KEY, JSON.stringify({ direct: !!direct, at: Date.now() }));
+                } catch (error) {
+                    /* 忽略 */
+                }
+                const hint = $("#apiRouteHint");
+                if (hint) {
+                    hint.textContent = direct ? "直连" : "经代理";
+                    hint.style.color = direct ? "var(--success)" : "var(--danger)";
+                }
+            }
+
+            async function resolveApiBase() {
+                const cached = cachedRoute();
+                if (cached !== null) {
+                    applyRoute(cached);
+                    return API_BASE;
+                }
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2500);
+                let direct = false;
+                try {
+                    const probe = await fetch(`${API_DIRECT}/api/navigation`, {
+                        method: "GET",
+                        cache: "no-store",
+                        signal: controller.signal
+                    });
+                    direct = probe.ok;
+                } catch (error) {
+                    direct = false;
+                } finally {
+                    clearTimeout(timer);
+                }
+                applyRoute(direct);
+                return API_BASE;
+            }
             const STORAGE_KEY = 'shuoce_admin_token';
             const BACKUP_KEY = 'shuoce_navigation_backup';
             const FAVICON_PROXY = "https://proxyd.picpi.top/";
@@ -1769,6 +1843,9 @@
                 });
             });
 
+            // 启动即解析一次通道，界面右上角会显示「直连 / 经代理」
+            resolveApiBase().catch(() => {});
+
             document.querySelectorAll('.modal-mask').forEach(mask => {
                 mask.addEventListener('mousedown', e => {
                     if (e.target === mask) mask.classList.remove('open');
@@ -1779,7 +1856,8 @@
             async function fetchCloudData(token) {
                 try {
                     notify('正在同步云端数据...', 'info', 1000);
-                    const res = await fetch(`${API_BASE}/api/navigation?t=${Date.now()}`, {
+                    const base = await resolveApiBase();
+                    const res = await fetch(`${base}/api/navigation?t=${Date.now()}`, {
                         method: 'GET',
                         headers: {
                             'Accept': 'application/json',
@@ -1818,7 +1896,11 @@
                 dom.saveBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> 同步中...';
 
                 try {
-                    const res = await fetch(`${API_BASE}/api/admin/navigation`, {
+                    const base = await resolveApiBase();
+                    if (base === API_PROXY) {
+                        notify('当前经第三方代理保存，Token 会经过该代理，建议部署加固 Worker 后重试', 'warning', 5000);
+                    }
+                    const res = await fetch(`${base}/api/admin/navigation`, {
                         method: 'PUT',
                         headers: {
                             'Content-Type': 'application/json',
