@@ -104,6 +104,7 @@ html{
 
 body{
     min-height:100vh;
+    padding-bottom:88px;
     overflow-x:hidden;
     color:var(--text);
     font-family:Inter,"Microsoft YaHei",system-ui,sans-serif;
@@ -139,7 +140,7 @@ body::after{
 }
 
 body.player-visible{
-    padding-bottom:120px;
+    padding-bottom:96px;
 }
 
 button,
@@ -1053,22 +1054,107 @@ button{
 
 .music-player{
     position:fixed;
-    right:24px;
-    bottom:28px;
+    right:16px;
+    bottom:calc(84px + env(safe-area-inset-bottom, 0px));
     z-index:40;
-    width:320px;
-    padding:18px 20px;
+    width:min(296px, calc(100vw - 32px));
+    padding:15px 16px;
     border:1px solid rgba(86,214,255,.22);
-    border-radius:25px;
-    background:rgba(8,20,35,.94);
-    box-shadow:0 20px 60px rgba(0,0,0,.4);
-    transition:.3s;
+    border-radius:20px;
+    background:rgba(8,20,35,.96);
+    box-shadow:0 20px 50px rgba(0,0,0,.45);
+    transform-origin:100% 100%;
+    transition:
+        opacity .22s ease,
+        transform .22s cubic-bezier(.2,.8,.3,1);
 }
 
-.music-player.hidden{
+.music-player.hidden,
+.music-player.collapsed{
     opacity:0;
     pointer-events:none;
-    transform:translateY(30px) scale(.95);
+    transform:translateY(10px) scale(.92);
+}
+
+/* 悬浮小圆球 */
+.music-ball{
+    position:fixed;
+    right:16px;
+    bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index:41;
+    width:56px;
+    height:56px;
+    padding:0;
+    border:0;
+    border-radius:50%;
+    background:transparent;
+    cursor:grab;
+    touch-action:none;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .18s ease, box-shadow .18s ease;
+}
+
+.music-ball:active{
+    cursor:grabbing;
+    transform:scale(.96);
+}
+
+.music-ball .ball-ring{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:conic-gradient(from 0deg, rgba(86,214,255,.15), #56d6ff 25%, #8d7cff 55%, rgba(141,124,255,.15) 80%, rgba(86,214,255,.15));
+    box-shadow:0 8px 22px rgba(86,214,255,.22);
+    animation:ballSpin 6s linear infinite;
+    animation-play-state:paused;
+}
+
+.music-ball.playing .ball-ring{
+    animation-play-state:running;
+}
+
+.music-ball .ball-cover{
+    position:absolute;
+    inset:4px;
+    overflow:hidden;
+    border-radius:50%;
+    background:#081424;
+    display:grid;
+    place-items:center;
+}
+
+.music-ball .ball-cover img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border-radius:50%;
+    opacity:.9;
+}
+
+.music-ball .ball-icon{
+    position:absolute;
+    inset:4px;
+    display:grid;
+    place-items:center;
+    border-radius:50%;
+    color:#eaf2ff;
+    font-size:16px;
+    background:rgba(4,12,22,.55);
+    opacity:0;
+    transition:opacity .18s ease;
+}
+
+.music-ball:hover .ball-icon,
+.music-ball.is-open .ball-icon{
+    opacity:1;
+}
+
+.music-ball.is-open .ball-ring{
+    box-shadow:0 0 0 3px rgba(86,214,255,.28), 0 8px 22px rgba(86,214,255,.3);
+}
+
+@keyframes ballSpin{
+    to{transform:rotate(360deg)}
 }
 
 .music-top{
@@ -1228,6 +1314,15 @@ button{
     background:rgba(255,255,255,.96);
 }
 
+.light-mode .music-ball .ball-cover{
+    background:#f3f7fd;
+}
+
+.light-mode .music-ball .ball-icon{
+    color:#0a1a2c;
+    background:rgba(255,255,255,.6);
+}
+
 .transparent-mode{
     --panel:rgba(255,255,255,.05);
 }
@@ -1236,7 +1331,7 @@ button{
 
 @media(max-width:760px){
     body.player-visible{
-        padding-bottom:120px;
+        padding-bottom:96px;
     }
 
     body::after{
@@ -1329,12 +1424,16 @@ button{
     }
 
     .music-player{
-        left:12px;
         right:12px;
-        bottom:12px;
-        width:auto;
+        bottom:calc(82px + env(safe-area-inset-bottom, 0px));
+        width:min(300px, calc(100vw - 24px));
         padding:12px 14px;
-        border-radius:19px;
+        border-radius:18px;
+    }
+
+    .music-ball{
+        right:14px;
+        bottom:calc(14px + env(safe-area-inset-bottom, 0px));
     }
 
     .music-cover{
@@ -1359,12 +1458,11 @@ button{
     .music-player{
         display:flex;
         flex-direction:column;
-        padding:10px 12px;
+        padding:11px 13px;
     }
 
-    .music-player #progress,
     .music-player .music-time{
-        display:none;
+        font-size:9.5px;
     }
 
     .music-bottom-bar{
@@ -1833,8 +1931,8 @@ button{
             type="button"
             class="music-close"
             id="musicClose"
-            title="隐藏播放器"
-            aria-label="隐藏播放器">
+            title="收起播放器"
+            aria-label="收起播放器">
             <i class="bi bi-x-lg"></i>
         </button>
     </div>
@@ -1913,6 +2011,20 @@ button{
         preload="auto"
         playsinline></audio>
 </div>
+
+<button
+    type="button"
+    class="music-ball"
+    id="musicBall"
+    aria-label="展开播放器"
+    aria-expanded="false"
+    aria-controls="musicPlayer">
+    <span class="ball-ring" aria-hidden="true"></span>
+    <span class="ball-cover" aria-hidden="true">
+        <img src="Personalization/player-icon.png" alt="">
+    </span>
+    <span class="ball-icon" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+</button>
 
 <script>
 "use strict";
@@ -2875,10 +2987,127 @@ function playAudio() {
     }
 }
 
-function togglePlayer() {
-    const isHidden = player.classList.toggle("hidden");
-    document.body.classList.toggle("player-visible", !isHidden);
+/* ---------------- 播放器停靠：小圆球 + 气泡面板 ---------------- */
+const musicBall = $("#musicBall");
+const DOCK_KEY = "shuoce_player_dock";
+const BALL_POS_KEY = "shuoce_ball_bottom";
+const BALL_GAP = 68;
+
+let playerOpen = false;
+let dragState = null;
+
+function applyBallPosition(bottomPx) {
+    const maxBottom = Math.max(80, window.innerHeight - 96);
+    const bottom = Math.min(Math.max(Number(bottomPx) || 16, 12), maxBottom);
+    musicBall.style.bottom = bottom + "px";
+    player.style.bottom = (bottom + BALL_GAP) + "px";
+    return bottom;
 }
+
+function setPlayerOpen(open, persist = true) {
+    playerOpen = Boolean(open);
+    player.classList.toggle("collapsed", !playerOpen);
+    player.classList.remove("hidden");
+    musicBall.classList.toggle("is-open", playerOpen);
+    musicBall.setAttribute("aria-expanded", String(playerOpen));
+    musicBall.setAttribute("aria-label", playerOpen ? "收起播放器" : "展开播放器");
+    document.body.classList.toggle("player-visible", playerOpen);
+    if (persist) {
+        try {
+            localStorage.setItem(DOCK_KEY, playerOpen ? "1" : "0");
+        } catch (error) {
+            /* 存储不可用时忽略 */
+        }
+    }
+}
+
+function togglePlayer() {
+    setPlayerOpen(!playerOpen);
+}
+
+function syncBallPlaying() {
+    const playing = !audio.paused;
+    musicBall.classList.toggle("playing", playing);
+    const icon = musicBall.querySelector(".ball-icon i");
+    if (icon) icon.className = playing ? "bi bi-pause-fill" : "bi bi-play-fill";
+}
+
+/* 圆球：点按展开/收起，上下拖动记住位置 */
+musicBall.addEventListener("pointerdown", event => {
+    const rect = musicBall.getBoundingClientRect();
+    dragState = {
+        startY: event.clientY,
+        baseBottom: window.innerHeight - rect.bottom,
+        moved: false,
+        pointerId: event.pointerId
+    };
+    try {
+        musicBall.setPointerCapture(event.pointerId);
+    } catch (error) {
+        /* 某些 WebView 不支持，忽略 */
+    }
+});
+
+musicBall.addEventListener("pointermove", event => {
+    if (!dragState) return;
+    const delta = dragState.startY - event.clientY;
+    if (Math.abs(delta) > 6) dragState.moved = true;
+    applyBallPosition(dragState.baseBottom + delta);
+});
+
+musicBall.addEventListener("pointerup", event => {
+    if (!dragState) return;
+    const moved = dragState.moved;
+    dragState = null;
+    try {
+        musicBall.releasePointerCapture(event.pointerId);
+    } catch (error) {
+        /* 忽略 */
+    }
+    if (moved) {
+        try {
+            localStorage.setItem(BALL_POS_KEY, String(parseInt(musicBall.style.bottom, 10) || 16));
+        } catch (error) {
+            /* 忽略 */
+        }
+    } else {
+        togglePlayer();
+    }
+});
+
+musicBall.addEventListener("pointercancel", () => {
+    dragState = null;
+});
+
+/* 点面板外部收起 */
+document.addEventListener("click", event => {
+    if (!playerOpen) return;
+    if (player.contains(event.target) || musicBall.contains(event.target)) return;
+    setPlayerOpen(false);
+});
+
+window.addEventListener("resize", () => {
+    applyBallPosition(parseInt(musicBall.style.bottom, 10) || 16);
+});
+
+/* 初始化停靠状态与位置 */
+(function initPlayerDock() {
+    let savedBottom = 16;
+    let savedOpen = false;
+    try {
+        savedBottom = Number(localStorage.getItem(BALL_POS_KEY) || 16);
+        savedOpen = localStorage.getItem(DOCK_KEY) === "1";
+    } catch (error) {
+        /* 忽略 */
+    }
+    applyBallPosition(savedBottom);
+    setPlayerOpen(savedOpen, false);
+})();
+
+audio.addEventListener("play", syncBallPlaying);
+audio.addEventListener("pause", syncBallPlaying);
+audio.addEventListener("ended", syncBallPlaying);
+syncBallPlaying();
 
 function playNextSong(isManual = true) {
     if (isManual) {
@@ -2911,9 +3140,9 @@ playBtn.addEventListener("click", () => {
     }
 });
 
-playerToggleButton.addEventListener("click", togglePlayer);
-musicClose.addEventListener("click", togglePlayer);
-avatar.addEventListener("click", togglePlayer);
+playerToggleButton.addEventListener("click", () => togglePlayer());
+musicClose.addEventListener("click", () => setPlayerOpen(false));
+avatar.addEventListener("click", () => togglePlayer());
 
 prevBtn.addEventListener("click", () => {
     if (playbackHistory.length > 0) {
@@ -3001,7 +3230,6 @@ audio.addEventListener("ended", () => {
 
 // 初始化挂载本地音乐作为默认底座（零等待，首屏立即可用）
 renderTrackInfo(LOCAL_FALLBACK_TRACK);
-document.body.classList.add("player-visible");
 
 /* =========================
    主题切换
