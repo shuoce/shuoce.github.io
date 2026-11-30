@@ -2469,6 +2469,19 @@ function paintCategoryAccent(section, index) {
     section.style.setProperty("--cat-h", String(hue));
 }
 
+function upgradeSectionCounts(root = document) {
+    root.querySelectorAll?.(".category").forEach(section => {
+        if (section.querySelector(".section-count")) return;
+        const name = section.querySelector(".section-name");
+        const grid = section.querySelector(".grid");
+        if (!name || !grid) return;
+        const badge = document.createElement("span");
+        badge.className = "section-count";
+        badge.textContent = String(grid.querySelectorAll(":scope > .card").length);
+        name.appendChild(badge);
+    });
+}
+
 function paintAllCategoryAccents(root = document) {
     root.querySelectorAll(".category").forEach((section, index) => {
         paintCategoryAccent(section, index);
@@ -3862,19 +3875,6 @@ runWhenIdle(() => engine.replenishPool(), 4000);
 
         tryNextFavicon();
     }
-
-function upgradeSectionCounts(root = document) {
-    root.querySelectorAll?.(".category").forEach(section => {
-        if (section.querySelector(".section-count")) return;
-        const name = section.querySelector(".section-name");
-        const grid = section.querySelector(".grid");
-        if (!name || !grid) return;
-        const badge = document.createElement("span");
-        badge.className = "section-count";
-        badge.textContent = String(grid.querySelectorAll(":scope > .card").length);
-        name.appendChild(badge);
-    });
-}
 
 /* 邮箱运行时拼装，避免明文被爬虫抓取 */
 document.querySelectorAll(".mail-link").forEach(link => {
