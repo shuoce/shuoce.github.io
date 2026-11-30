@@ -51,3 +51,13 @@ node --check /tmp/app.js
 ## 发布
 
 发布通道与凭证不在本仓库，见维护者私有备忘。推送前务必先在本地预览并确认。
+
+## 安全基线
+
+- 首页与 admin 均带 CSP（meta）、`referrer=strict-origin-when-cross-origin`、JS 防 iframe 嵌套
+- 第三方 CSS 必须带 `integrity`（SRI），目前是 bootstrap-icons；改版本号时要同步换 hash：
+  `curl -s <url> | openssl dgst -sha384 -binary | base64`
+- 所有进 `innerHTML` 的数据必须过 `esc()`；首页卡片走 `textContent` + `safeUrl()`，禁止改成模板字符串拼接
+- 邮箱用 `data-u` / `data-d` 运行时拼装，不要把明文写回页面
+- 写接口加固版见 `worker/index.js`，部署与验证步骤见 `worker/README.md`
+- `ADMIN_TOKEN` 视同可能已泄漏（历史上经第三方代理传输），轮换后再用

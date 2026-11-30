@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
 <meta name="description" content="硕策导航 · 个人智能导航首页">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://busuanzi.ibruce.info https://hm.baidu.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://proxyd.picpi.top https://shuoce-navigation.shuoce.workers.dev https://api.audius.co https://*.audius.co https://v1.hitokoto.cn https://api.open-meteo.com https://busuanzi.ibruce.info https://hm.baidu.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<script>
+/* 防 iframe 嵌套（GitHub Pages 无法下发 X-Frame-Options） */
+(function () {
+    if (window.top === window.self) return;
+    try {
+        window.top.location = window.self.location.href;
+    } catch (error) {
+        document.documentElement.style.display = "none";
+    }
+})();
+</script>
 <title>硕策 · 智能导航</title>
 
 <link rel="icon" type="image/jpeg" href="Personalization/avatar-128.jpg">
@@ -22,12 +35,16 @@
     rel="preload"
     as="style"
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+"
+    crossorigin="anonymous"
     onload="this.onload=null;this.rel='stylesheet'">
 
 <noscript>
     <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+"
+        crossorigin="anonymous">
 </noscript>
 
 <style>
@@ -1775,9 +1792,9 @@ button{
     <div id="runtime">🚀 已运行 0 天</div>
     © 2026 shuoce.eu.cc
     <br>
-    <a href="mailto:shuo@shuoce.eu.cc">
+    <a href="#" class="mail-link" data-u="shuo" data-d="shuoce.eu.cc" rel="nofollow">
         <i class="bi bi-envelope"></i>
-        shuo@shuoce.eu.cc
+        <span class="mail-text">邮箱</span>
     </a>
     <br>
     <span>
@@ -3325,6 +3342,14 @@ runWhenIdle(() => engine.replenishPool(), 4000);
         name.appendChild(badge);
     });
 }
+
+/* 邮箱运行时拼装，避免明文被爬虫抓取 */
+document.querySelectorAll(".mail-link").forEach(link => {
+    const address = `${link.dataset.u}@${link.dataset.d}`;
+    link.href = `mailto:${address}`;
+    const text = link.querySelector(".mail-text");
+    if (text) text.textContent = address;
+});
 
 upgradeSectionCounts();
 
