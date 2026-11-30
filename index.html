@@ -2391,12 +2391,12 @@ const API_DIRECT = "https://shuoce-navigation.shuoce.workers.dev/api/navigation"
 const API_PROXY = "https://proxyd.picpi.top/https://shuoce-navigation.shuoce.workers.dev/api/navigation";
 const API_ROUTE_KEY = "shuoce_nav_route_v1";
 
-/* 直连优先、代理兜底：直连可用时不再经过第三方（探测结果缓存 1 天） */
+/* 读接口：默认走代理（国内直连 workers.dev 不通），直连仅作兜底 */
 function pickNavigationApi() {
     try {
         const cached = JSON.parse(localStorage.getItem(API_ROUTE_KEY) || "null");
-        // 直连结论只信 5 分钟（开关梯子后能迅速纠正），代理结论信 12 小时
-        const ttl = cached && cached.direct ? 300000 : 43200000;
+        // 直连结论只信 1 分钟（开关梯子后迅速纠正），代理结论信 12 小时
+        const ttl = cached && cached.direct ? 60000 : 43200000;
         if (cached && Date.now() - cached.at < ttl) {
             return cached.direct ? API_DIRECT : API_PROXY;
         }
@@ -2414,37 +2414,67 @@ function rememberNavigationApi(direct) {
     }
 }
 
-function probeNavigationApi() {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
-    return fetch(API_DIRECT, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: controller.signal
-    })
-        .then(response => response.ok)
-        .catch(() => false)
-        .finally(() => clearTimeout(timer));
-}
-
 async function resolveNavigationApi() {
     const cached = pickNavigationApi();
     if (cached) return cached;
-
-    const direct = await probeNavigationApi();
-    rememberNavigationApi(direct);
-    return direct ? API_DIRECT : API_PROXY;
+    // 无缓存时直接走代理，不再花 1.5 秒探测直连
+    return API_PROXY;
 }
 
 async function requestNavigation(api) {
     const response = await withTimeout(
         api,
         { method: "GET", headers: { Accept: "application/json" }, cache: "default" },
-        6000
+        2500
     );
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
+}
+
+/**
+ * 结构校验：代理返回的数据必须过这一关才允许渲染
+ * 目的——即使代理被劫持，也不能把非法链接或残缺数据种进页面
+ */
+function validateNavigation(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.categories)) {
+        throw new Error("数据结构不正确");
+    }
+    if (!raw.categories.length || raw.categories.length > 40) {
+        throw new Error("分类数量异常");
+    }
+
+    const safeUrl = value => {
+        if (typeof value !== "string") return "";
+        const trimmed = value.trim();
+        if (!/^https?:\/\//i.test(trimmed)) return "";
+        try {
+            new URL(trimmed);
+            return trimmed;
+        } catch (error) {
+            return "";
+        }
+    };
+
+    let total = 0;
+    const categories = raw.categories.map(category => {
+        if (!category || typeof category !== "object") return null;
+        const cards = (Array.isArray(category.cards) ? category.cards : [])
+            .map(card => {
+                if (!card || typeof card !== "object") return null;
+                const url = safeUrl(card.url);
+                if (!url) return null;
+                total += 1;
+                return { ...card, url };
+            })
+            .filter(Boolean);
+        return { ...category, cards };
+    }).filter(Boolean);
+
+    if (!categories.length || total < 3) {
+        throw new Error("卡片数量异常，可能是被篡改或空数据");
+    }
+
+    return { ...raw, categories };
 }
 
 /* 主通道失败自动换备用通道，并把结论写回缓存（开关梯子后自愈） */
@@ -2452,10 +2482,10 @@ async function fetchNavigationWithFallback() {
     const primary = await resolveNavigationApi();
     const secondary = primary === API_DIRECT ? API_PROXY : API_DIRECT;
     try {
-        return await requestNavigation(primary);
+        return validateNavigation(await requestNavigation(primary));
     } catch (error) {
-        console.warn("导航主通道失败，切换备用通道：", error);
-        const data = await requestNavigation(secondary);
+        console.warn("导航主通道失败或数据异常，切换备用通道：", error);
+        const data = validateNavigation(await requestNavigation(secondary));
         rememberNavigationApi(secondary === API_DIRECT);
         return data;
     }
