@@ -489,11 +489,40 @@ button{
 .quote-box{
     border:1px solid var(--border);
     background:var(--panel);
-    box-shadow:var(--shadow);
+    box-shadow:var(--shadow-amb);
     transition:
         border-color .2s ease,
         background .2s ease,
         box-shadow .2s ease;
+}
+
+/* 真磨砂：模糊背后内容 + 顶部内高光；不支持的浏览器自动退回实色 */
+.hero-main,
+.info-card,
+.search-panel,
+.category,
+.quote-box,
+.topbar,
+.music-player,
+.appearance-panel{
+    background:rgba(9,20,34,.55);
+    -webkit-backdrop-filter:blur(26px) saturate(160%);
+    backdrop-filter:blur(26px) saturate(160%);
+    box-shadow:var(--shadow-amb), inset 0 1px 0 rgba(255,255,255,.09);
+}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .hero-main,
+    .info-card,
+    .search-panel,
+    .category,
+    .quote-box,
+    .topbar,
+    .music-player,
+    .appearance-panel{
+        background:rgba(12,27,45,.9);
+        box-shadow:var(--shadow-amb);
+    }
 }
 
 .hero-main:hover,
@@ -1517,8 +1546,16 @@ main > .category:has(> .section-content:not(.show)){
 
 .light-mode .topbar,
 .light-mode .music-player,
-.light-mode .appearance-panel{
-    background:rgba(255,255,255,.96);
+.light-mode .appearance-panel,
+.light-mode .hero-main,
+.light-mode .info-card,
+.light-mode .search-panel,
+.light-mode .category,
+.light-mode .quote-box{
+    background:rgba(255,255,255,.62);
+    -webkit-backdrop-filter:blur(26px) saturate(130%);
+    backdrop-filter:blur(26px) saturate(130%);
+    box-shadow:0 20px 46px rgba(21,52,84,.16), inset 0 1px 0 rgba(255,255,255,.7);
 }
 
 .light-mode .music-ball .ball-cover{
