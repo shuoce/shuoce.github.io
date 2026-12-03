@@ -1698,6 +1698,17 @@ body.morandi .music-ball .ball-cover{
     background:#f3eeea;
 }
 
+/* 浅色主题下隐藏深色粒子层（青紫点在浅底上很脏） */
+body.morandi #bgCanvas,
+body.light-mode #bgCanvas{
+    display:none;
+}
+
+body.morandi .banner-label{
+    background:#b98a7e;
+    color:#fff;
+}
+
 body.morandi .music-ball .ball-icon{
     color:#3b3733;
     background:rgba(255,255,255,.62);
