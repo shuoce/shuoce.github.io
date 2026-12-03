@@ -1567,6 +1567,172 @@ main > .category:has(> .section-content:not(.show)){
     background:rgba(255,255,255,.6);
 }
 
+/* 莫兰迪：低饱和灰粉，浅色但柔和 */
+body.morandi{
+    --bg:#e9e4df;
+    --panel:rgba(255,255,255,.58);
+    --card:rgba(255,255,255,.5);
+    --card-hover:rgba(255,255,255,.78);
+    --border:rgba(59,55,51,.12);
+    --text:#3b3733;
+    --muted:#857d77;
+    --primary:#a3807a;
+    --secondary:#8f9c8a;
+    --shadow-amb:0 14px 34px rgba(90,80,74,.10);
+    --shadow-glow:0 12px 26px -14px rgba(163,128,122,.45);
+}
+
+body.morandi::before{
+    background:linear-gradient(150deg,#eee9e4,#e4deda 60%,#e9e6e0);
+    filter:none;
+}
+
+body.morandi .topbar,
+body.morandi .hero-main,
+body.morandi .info-card,
+body.morandi .search-panel,
+body.morandi .category,
+body.morandi .quote-box,
+body.morandi .music-player,
+body.morandi .appearance-panel{
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(14px) saturate(105%);
+    backdrop-filter:blur(14px) saturate(105%);
+    border-color:rgba(59,55,51,.10);
+    box-shadow:0 14px 34px rgba(90,80,74,.10), inset 0 1px 0 rgba(255,255,255,.7);
+}
+
+body.morandi .card{
+    background:rgba(255,255,255,.5);
+    border-color:rgba(59,55,51,.08);
+}
+
+body.morandi .card:hover{
+    background:rgba(255,255,255,.8);
+    border-color:rgba(163,128,122,.35);
+    box-shadow:0 12px 26px -14px rgba(163,128,122,.4);
+}
+
+body.morandi .card-favicon{
+    background:rgba(255,255,255,.7);
+    box-shadow:inset 0 0 0 1px rgba(59,55,51,.08);
+}
+
+body.morandi .gradient-text{
+    background:none;
+    -webkit-text-fill-color:#a3807a;
+    color:#a3807a;
+}
+
+body.morandi .search-panel select{
+    color:var(--text);
+    background:rgba(59,55,51,.06);
+}
+
+body.morandi .search-panel input{
+    border-left-color:rgba(59,55,51,.12);
+}
+
+body.morandi .search-panel input::placeholder{
+    color:var(--muted);
+}
+
+body.morandi .search-panel button{
+    background:linear-gradient(135deg,#a3807a,#b99a94);
+    color:#fff;
+}
+
+body.morandi .search-shortcut{
+    border-color:rgba(59,55,51,.14);
+    background:rgba(59,55,51,.05);
+}
+
+body.morandi .banner{
+    background:rgba(163,128,122,.14);
+    border-color:rgba(163,128,122,.3);
+    color:#3b3733;
+}
+
+body.morandi .banner-desc{
+    color:#6f655e;
+}
+
+body.morandi .banner-btn{
+    background:#8f9c8a;
+    color:#fff;
+}
+
+body.morandi .section-icon{
+    color:#a3807a;
+    background:rgba(163,128,122,.13);
+    box-shadow:inset 0 0 0 1px rgba(163,128,122,.18);
+}
+
+body.morandi .section-count{
+    color:#7b6f69;
+    background:rgba(59,55,51,.06);
+    box-shadow:inset 0 0 0 1px rgba(59,55,51,.08);
+}
+
+body.morandi .weather{
+    border-color:rgba(163,128,122,.2);
+    background:rgba(163,128,122,.1);
+    color:#8a6a64;
+}
+
+body.morandi .footer{
+    color:#857d77;
+}
+
+body.morandi .eyebrow{
+    border-color:rgba(163,128,122,.30);
+    background:rgba(163,128,122,.10);
+    color:#6f655e;
+}
+
+body.morandi .time-extra{
+    border-top-color:rgba(59,55,51,.12);
+}
+
+body.morandi .music-ball .ball-cover{
+    background:#f3eeea;
+}
+
+body.morandi .music-ball .ball-icon{
+    color:#3b3733;
+    background:rgba(255,255,255,.62);
+}
+
+/* 莫兰迪：把残留的青色装饰改成暖灰粉 */
+body.morandi .hero-main::after,
+body.morandi .info-card::after{
+    background:rgba(163,128,122,.10);
+}
+
+body.morandi .music-ball .ball-ring{
+    background:conic-gradient(from 0deg, rgba(163,128,122,.18), #a3807a 25%, #8f9c8a 60%, rgba(163,128,122,.18) 85%, rgba(163,128,122,.18));
+    box-shadow:0 8px 22px rgba(163,128,122,.22);
+}
+
+body.morandi .music-ball.is-open .ball-ring{
+    box-shadow:0 0 0 3px rgba(163,128,122,.25), 0 8px 22px rgba(163,128,122,.28);
+}
+
+body.morandi .eyebrow span{
+    background:#8f9c8a;
+    box-shadow:0 0 10px rgba(143,156,138,.55);
+}
+
+body.morandi *::-webkit-scrollbar-thumb{
+    background:rgba(59,55,51,.18);
+    background-clip:content-box;
+}
+
+body.morandi *::-webkit-scrollbar-thumb:hover{
+    background:rgba(163,128,122,.5);
+    background-clip:content-box;
+}
+
 .transparent-mode{
     --panel:rgba(255,255,255,.05);
 }
@@ -1836,6 +2002,17 @@ main > .category:has(> .section-content:not(.show)){
                         <span class="theme-option-text">
                             <strong>毛玻璃</strong>
                             <small>Glass</small>
+                        </span>
+                        <i class="bi bi-check2 theme-check"></i>
+                    </button>
+
+                    <button type="button" class="theme-option" data-theme="morandi">
+                        <span class="theme-option-icon">
+                            <i class="bi bi-flower1"></i>
+                        </span>
+                        <span class="theme-option-text">
+                            <strong>莫兰迪</strong>
+                            <small>Morandi</small>
                         </span>
                         <i class="bi bi-check2 theme-check"></i>
                     </button>
@@ -3651,7 +3828,7 @@ const themeOptions = document.querySelectorAll(".theme-option");
 const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
 
 function applyTheme(theme) {
-    document.body.classList.remove("light-mode", "transparent-mode");
+    document.body.classList.remove("light-mode", "transparent-mode", "morandi");
 
     let actualTheme = theme;
     if (theme === "system") {
@@ -3660,7 +3837,10 @@ function applyTheme(theme) {
 
     const themeColorMeta = $('meta[name="theme-color"]');
 
-    if (actualTheme === "light") {
+    if (actualTheme === "morandi") {
+        document.body.classList.add("light-mode", "morandi");
+        if (themeColorMeta) themeColorMeta.setAttribute("content", "#e9e4df");
+    } else if (actualTheme === "light") {
         document.body.classList.add("light-mode");
         if (themeColorMeta) themeColorMeta.setAttribute("content", "#e9f1f8");
     } else {
