@@ -1316,6 +1316,12 @@ main > .category:has(> .section-content:not(.show)){
     box-shadow:0 0 0 3px rgba(86,214,255,.28), 0 8px 22px rgba(86,214,255,.3);
 }
 
+/* 滚动时缩小，减少遮挡；停下 700ms 后恢复 */
+.music-ball.scrolling{
+    transform:scale(.72);
+    opacity:.72;
+}
+
 @keyframes ballSpin{
     to{transform:rotate(360deg)}
 }
@@ -1406,8 +1412,8 @@ main > .category:has(> .section-content:not(.show)){
 .feedback-btn{
     display:grid;
     place-items:center;
-    width:28px;
-    height:28px;
+    width:34px;
+    height:34px;
     border:0;
     border-radius:50%;
     color:var(--muted);
@@ -1694,6 +1700,19 @@ body.morandi .time-extra{
     border-top-color:rgba(59,55,51,.12);
 }
 
+/* 浅色主题：顶栏要有明确分界，滚动时能看清层级 */
+body.light-mode .topbar,
+body.morandi .topbar{
+    border-bottom:1px solid rgba(21,52,84,.10);
+    box-shadow:0 10px 24px rgba(21,52,84,.12);
+}
+
+body.light-mode .topbar.scrolled,
+body.morandi .topbar.scrolled{
+    background:rgba(255,255,255,.99);
+    box-shadow:0 14px 30px rgba(21,52,84,.18);
+}
+
 body.morandi .music-ball .ball-cover{
     background:#f3eeea;
 }
@@ -1756,6 +1775,21 @@ body.morandi *::-webkit-scrollbar-thumb:hover{
 /* 响应式媒体查询 */
 
 @media(max-width:760px){
+    .category:has(> .section-content:not(.show)){
+        padding-top:11px;
+        padding-bottom:11px;
+    }
+
+    .category:has(> .section-content:not(.show)) .section-icon{
+        width:32px;
+        height:32px;
+        font-size:var(--fs-md);
+    }
+
+    .category:has(> .section-content:not(.show)) .section-name{
+        font-size:var(--fs-lg);
+    }
+
     body.player-visible{
         padding-bottom:96px;
     }
@@ -1885,6 +1919,38 @@ body.morandi *::-webkit-scrollbar-thumb:hover{
     .music-cover{
         width:48px;
         height:48px;
+    }
+}
+
+@media(max-width:420px){
+    .topbar{
+        padding:10px 12px;
+        gap:10px;
+    }
+
+    .brand{
+        gap:8px;
+        min-width:0;
+    }
+
+    .brand span:last-child{
+        font-size:15px;
+        letter-spacing:0;
+        white-space:nowrap;
+    }
+
+    .brand-mark{
+        width:40px;
+        height:40px;
+    }
+
+    .nav-actions{
+        gap:6px;
+    }
+
+    .icon-btn{
+        width:32px;
+        height:32px;
     }
 }
 
@@ -3660,6 +3726,17 @@ window.addEventListener("resize", () => {
     sync();
     window.addEventListener("scroll", sync, { passive: true });
 })();
+
+/* 滚动时把圆球缩小，避免长时间遮挡内容 */
+let ballScrollTimer = null;
+window.addEventListener("scroll", () => {
+    if (!musicBall) return;
+    musicBall.classList.add("scrolling");
+    if (ballScrollTimer) window.clearTimeout(ballScrollTimer);
+    ballScrollTimer = window.setTimeout(() => {
+        musicBall.classList.remove("scrolling");
+    }, 700);
+}, { passive: true });
 
 /* 初始化停靠状态与位置 */
 (function initPlayerDock() {
