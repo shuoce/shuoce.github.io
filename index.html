@@ -1744,10 +1744,6 @@ body.morandi *::-webkit-scrollbar-thumb:hover{
     background-clip:content-box;
 }
 
-.transparent-mode{
-    --panel:rgba(255,255,255,.05);
-}
-
 /* 响应式媒体查询 */
 
 @media(max-width:760px){
@@ -2006,16 +2002,6 @@ body.morandi *::-webkit-scrollbar-thumb:hover{
                 </div>
 
                 <div class="theme-options">
-                    <button type="button" class="theme-option" data-theme="glass">
-                        <span class="theme-option-icon">
-                            <i class="bi bi-droplet"></i>
-                        </span>
-                        <span class="theme-option-text">
-                            <strong>毛玻璃</strong>
-                            <small>Glass</small>
-                        </span>
-                        <i class="bi bi-check2 theme-check"></i>
-                    </button>
 
                     <button type="button" class="theme-option" data-theme="morandi">
                         <span class="theme-option-icon">
@@ -2024,17 +2010,6 @@ body.morandi *::-webkit-scrollbar-thumb:hover{
                         <span class="theme-option-text">
                             <strong>莫兰迪</strong>
                             <small>Morandi</small>
-                        </span>
-                        <i class="bi bi-check2 theme-check"></i>
-                    </button>
-
-                    <button type="button" class="theme-option" data-theme="transparent">
-                        <span class="theme-option-icon">
-                            <i class="bi bi-eye"></i>
-                        </span>
-                        <span class="theme-option-text">
-                            <strong>透明</strong>
-                            <small>Clear</small>
                         </span>
                         <i class="bi bi-check2 theme-check"></i>
                     </button>
@@ -2057,17 +2032,6 @@ body.morandi *::-webkit-scrollbar-thumb:hover{
                         <span class="theme-option-text">
                             <strong>浅色</strong>
                             <small>Light</small>
-                        </span>
-                        <i class="bi bi-check2 theme-check"></i>
-                    </button>
-
-                    <button type="button" class="theme-option" data-theme="system">
-                        <span class="theme-option-icon">
-                            <i class="bi bi-circle-half"></i>
-                        </span>
-                        <span class="theme-option-text">
-                            <strong>跟随系统</strong>
-                            <small>System</small>
                         </span>
                         <i class="bi bi-check2 theme-check"></i>
                     </button>
@@ -3836,16 +3800,12 @@ renderTrackInfo(LOCAL_FALLBACK_TRACK);
 const appearanceBtn = $("#appearanceBtn");
 const appearancePanel = $("#appearancePanel");
 const themeOptions = document.querySelectorAll(".theme-option");
-const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
+
 
 function applyTheme(theme) {
-    document.body.classList.remove("light-mode", "transparent-mode", "morandi");
+    document.body.classList.remove("light-mode", "morandi");
 
-    let actualTheme = theme;
-    if (theme === "system") {
-        actualTheme = systemTheme.matches ? "light" : "dark";
-    }
-
+    const actualTheme = ["morandi", "light", "dark"].includes(theme) ? theme : "dark";
     const themeColorMeta = $('meta[name="theme-color"]');
 
     if (actualTheme === "morandi") {
@@ -3854,18 +3814,15 @@ function applyTheme(theme) {
     } else if (actualTheme === "light") {
         document.body.classList.add("light-mode");
         if (themeColorMeta) themeColorMeta.setAttribute("content", "#e9f1f8");
-    } else {
-        if (actualTheme === "transparent") {
-            document.body.classList.add("transparent-mode");
-        }
-        if (themeColorMeta) themeColorMeta.setAttribute("content", "#07111f");
+    } else if (themeColorMeta) {
+        themeColorMeta.setAttribute("content", "#07111f");
     }
 
     themeOptions.forEach(option => {
-        option.classList.toggle("active", option.dataset.theme === theme);
+        option.classList.toggle("active", option.dataset.theme === actualTheme);
     });
 
-    localStorage.setItem("theme", theme);
+    localStorage.setItem("theme", actualTheme);
 }
 
 function closeAppearancePanel() {
@@ -3898,13 +3855,8 @@ document.addEventListener("keydown", event => {
     }
 });
 
-systemTheme.addEventListener("change", () => {
-    if (localStorage.getItem("theme") === "system") {
-        applyTheme("system");
-    }
-});
-
-applyTheme(localStorage.getItem("theme") || "glass");
+const savedTheme = localStorage.getItem("theme");
+applyTheme(["morandi", "light", "dark"].includes(savedTheme) ? savedTheme : "dark");
 
 /* =========================
    运行时间
