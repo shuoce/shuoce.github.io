@@ -1698,6 +1698,15 @@ body.morandi .music-ball .ball-cover{
     background:#f3eeea;
 }
 
+/* 浅色主题下外观面板要够实，否则背后的时钟数字会透上来 */
+body.light-mode .appearance-panel,
+body.morandi .appearance-panel{
+    background:#fffdf9;
+    -webkit-backdrop-filter:blur(18px) saturate(120%);
+    backdrop-filter:blur(18px) saturate(120%);
+    box-shadow:0 20px 44px rgba(60,45,30,.18), inset 0 1px 0 rgba(255,255,255,.8);
+}
+
 /* 浅色主题下隐藏深色粒子层（青紫点在浅底上很脏） */
 body.morandi #bgCanvas,
 body.light-mode #bgCanvas{
