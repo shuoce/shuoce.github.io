@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07111f">
+<meta name="theme-color" content="#e9e4df">
 <meta name="description" content="硕策导航 · 个人智能导航首页">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://busuanzi.ibruce.info https://hm.baidu.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://proxyd.picpi.top https://shuoce-navigation.shuoce.workers.dev https://api.audius.co https://*.audius.co https://v1.hitokoto.cn https://api.open-meteo.com https://busuanzi.ibruce.info https://hm.baidu.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
@@ -1956,7 +1956,7 @@ body.morandi *::-webkit-scrollbar-thumb:hover{
 </style>
 </head>
 
-<body>
+<body class="light-mode morandi">
 <canvas id="bgCanvas"></canvas>
 
 <div class="container">
@@ -3864,8 +3864,18 @@ document.addEventListener("keydown", event => {
     }
 });
 
+/* 默认主题 = 莫兰迪；老用户（存过 dark/glass 等）做一次性迁移，之后尊重手动选择 */
+const THEME_VERSION = "2";
 const savedTheme = localStorage.getItem("theme");
-applyTheme(["morandi", "light", "dark"].includes(savedTheme) ? savedTheme : "dark");
+const seenThemeVersion = localStorage.getItem("themeVersion");
+let initialTheme;
+if (seenThemeVersion !== THEME_VERSION) {
+    initialTheme = "morandi";
+    try { localStorage.setItem("themeVersion", THEME_VERSION); } catch (error) { /* 忽略 */ }
+} else {
+    initialTheme = ["morandi", "light", "dark"].includes(savedTheme) ? savedTheme : "morandi";
+}
+applyTheme(initialTheme);
 
 /* =========================
    运行时间
