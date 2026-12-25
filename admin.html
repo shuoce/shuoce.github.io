@@ -1856,18 +1856,22 @@
             async function fetchCloudData(token) {
                 try {
                     notify('正在同步云端数据...', 'info', 1000);
-                    const base = await resolveApiBase();
-                    const res = await fetch(`${base}/api/navigation?t=${Date.now()}`, {
-                        method: 'GET',
-                        headers: {
-                            'Accept': 'application/json',
-                            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-                        },
-                        cache: 'no-store'
-                    });
+                    let data;
 
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
+                    if (token) {
+                        data = await verifyToken(token);
+                        state.token = token;
+                        sessionStorage.setItem(STORAGE_KEY, token);
+                    } else {
+                        const base = await resolveApiBase();
+                        const res = await fetchWithTimeout(`${base}/api/navigation?t=${Date.now()}`, {
+                            headers: { 'Accept': 'application/json' },
+                            cache: 'no-store'
+                        }, 6000);
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        data = await res.json();
+                    }
+
                     if (!data?.categories) throw new Error('数据结构异常');
 
                     ensureUniqueIds(data);
@@ -1877,11 +1881,81 @@
                     closeModal('#authModal');
                     renderCategories();
                     renderCards();
-                    notify('导航配置拉取成功', 'success');
+                    notify(token ? '口令验证通过，云端数据已拉取' : '已拉取云端数据（只读模式，保存需输入口令）', 'success');
                 } catch (err) {
-                    notify(`拉取失败: ${err.message}`, 'error');
+                    if (err.kind === '401') {
+                        notify('口令不对，请检查是否粘贴了最新的管理员口令', 'error', 6000);
+                    } else if (err.kind === '429') {
+                        notify(err.message, 'error', 7000);
+                    } else {
+                        notify(`拉取失败: ${err.message}`, 'error', 6000);
+                    }
                     openModal('#authModal');
                 }
+            }
+
+            function describeHttpError(status, bodyText = '') {
+                let serverMsg = '';
+                try { serverMsg = (JSON.parse(bodyText || '{}').message) || ''; } catch (e) { /* 忽略 */ }
+                if (status === 401) return { kind: '401', text: '管理员口令不正确（11月30日已轮换过，请重新输入最新口令）' };
+                if (status === 429) {
+                    const mins = serverMsg.includes('频繁') ? '10 分钟' : '1 分钟';
+                    return { kind: '429', text: `触发防爆破限流（连续密码错误或操作太密），请等待约 ${mins} 后再试` };
+                }
+                if (status === 413) return { kind: '413', text: '数据量超过 256KB 上限' };
+                if (status === 422 || status === 400) return { kind: String(status), text: '数据格式未通过校验：' + (serverMsg || '请检查卡片链接是否以 http/https 开头') };
+                if (status === 405) return { kind: '405', text: '接口拒绝了 PUT 请求（可能走了代理限制）' };
+                return { kind: String(status), text: `HTTP ${status}${serverMsg ? ' · ' + serverMsg : ''}` };
+            }
+
+            async function fetchWithTimeout(url, options, timeoutMs = 8000) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    return await fetch(url, { ...options, signal: controller.signal });
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
+            /** 真正验证口令：用「原数据写回」试写一次；直连不通自动走代理兜底 */
+            async function verifyToken(token) {
+                const candidates = [API_DIRECT, API_PROXY];
+                let lastError = null;
+
+                for (const base of candidates) {
+                    try {
+                        const res = await fetchWithTimeout(`${base}/api/navigation?t=${Date.now()}`, { cache: 'no-store' }, 5000);
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        const data = await res.json();
+                        if (!data?.categories) throw new Error('云端数据结构异常');
+
+                        const write = await fetchWithTimeout(`${base}/api/admin/navigation`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                            body: JSON.stringify(data)
+                        }, 8000);
+
+                        if (!write.ok) {
+                            // 401/429 是明确的服务端响应，直接按真实状态报错，不再尝试下一条通道
+                            const body = await write.text();
+                            const info = describeHttpError(write.status, body);
+                            const err = new Error(info.text);
+                            err.kind = info.kind;
+                            throw err;
+                        }
+
+                        applyRoute(base === API_DIRECT);
+                        return data;
+                    } catch (err) {
+                        if (err && (err.kind === '401' || err.kind === '429' || err.kind === '413')) {
+                            throw err;
+                        }
+                        lastError = err;
+                        // 网络层失败，继续尝试下一条通道
+                    }
+                }
+                throw new Error('无法连接云端服务器（直连与代理均不可达）：' + ((lastError && lastError.message) || '网络异常'));
             }
 
             async function saveToCloudKV() {
@@ -1897,24 +1971,48 @@
 
                 try {
                     const base = await resolveApiBase();
-                    if (base === API_PROXY) {
-                        notify('当前经第三方代理保存，Token 会经过该代理，建议部署加固 Worker 后重试', 'warning', 5000);
+                    let res;
+                    try {
+                        res = await fetchWithTimeout(`${base}/api/admin/navigation`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${state.token}`
+                            },
+                            body: JSON.stringify(state.data)
+                        }, 10000);
+                    } catch (netErr) {
+                        // 直连超时/失败时自动重试一次代理
+                        if (base !== API_PROXY) {
+                            notify('直连较慢，正在切换备用通道重试...', 'info', 2000);
+                            res = await fetchWithTimeout(`${API_PROXY}/api/admin/navigation`, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${state.token}`
+                                },
+                                body: JSON.stringify(state.data)
+                            }, 10000);
+                            applyRoute(false);
+                        } else {
+                            throw netErr;
+                        }
                     }
-                    const res = await fetch(`${base}/api/admin/navigation`, {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${state.token}`
-                        },
-                        body: JSON.stringify(state.data)
-                    });
 
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    if (!res.ok) {
+                        const bodyText = await res.text();
+                        const info = describeHttpError(res.status, bodyText);
+                        const e = new Error(info.text);
+                        e.kind = info.kind;
+                        throw e;
+                    }
                     setDirty(false);
                     notify('🎉 保存成功！所有修改已即时同步至KV', 'success');
                 } catch (err) {
-                    notify(`保存失败: ${err.message}`, 'error', 4000);
-                    if (err.message.includes('401')) openModal('#authModal');
+                    const isAbort = err && err.name === 'AbortError';
+                    const msg = isAbort ? '请求超时（10秒无响应），请检查网络后重试' : err.message;
+                    notify(`保存失败：${msg}`, 'error', 7000);
+                    if (err.kind === '401') openModal('#authModal');
                 } finally {
                     dom.saveBtn.disabled = false;
                     dom.saveBtn.innerHTML = '<i class="bi bi-cloud-check-fill"></i> 同步到KV';
@@ -1931,10 +2029,11 @@
             $('#confirmAuthBtn').addEventListener('click', () => {
                 const token = $('#modalTokenInput').value.trim();
                 if (!token) return notify('请输入管理员密码', 'warning');
-                state.token = token;
-                sessionStorage.setItem(STORAGE_KEY, token);
-                dom.authBtnText.textContent = 'Token已存';
-                fetchCloudData(token);
+                dom.authBtnText.textContent = '验证中...';
+                sessionStorage.removeItem(STORAGE_KEY);
+                fetchCloudData(token).finally(() => {
+                    dom.authBtnText.textContent = state.token === token ? '已验证' : 'Token';
+                });
             });
 
             // 密码框按回车直接提交
