@@ -4144,20 +4144,81 @@ async function loadHitokoto() {
     }
 }
 
-function loadStatisticsScript() {
-    if (document.querySelector('script[data-statistics="busuanzi"]')) {
-        return;
-    }
+const STATS_CACHE_KEY = "shuoce_stats_cache_v1";
 
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = "https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js";
-    script.dataset.statistics = "busuanzi";
-    script.onerror = () => {
-        // 统计服务不可用时隐藏空占位，不显示两个 "--"
-        document.querySelectorAll(".footer-stats .stat").forEach(el => { el.style.display = "none"; });
-    };
-    document.body.appendChild(script);
+function renderStats(data) {
+    if (!data) return;
+    const pv = document.getElementById("busuanzi_value_site_pv");
+    const uv = document.getElementById("busuanzi_value_site_uv");
+    if (pv && data.site_pv !== undefined) pv.textContent = data.site_pv;
+    if (uv && data.site_uv !== undefined) uv.textContent = data.site_uv;
+}
+
+function hideStats() {
+    document.querySelectorAll(".footer-stats .stat").forEach(el => {
+        el.style.display = "none";
+    });
+}
+
+function fetchBusuanziJson(timeoutMs = 3500) {
+    // 用 script 注入 JSONP，但自己控制超时：超时未回调就判定失败
+    return new Promise((resolve, reject) => {
+        const cbName = "BszCb_" + Math.random().toString(36).slice(2, 10);
+        let done = false;
+        const cleanup = () => {
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (tag && tag.parentNode) tag.parentNode.removeChild(tag);
+        };
+        const timer = window.setTimeout(() => {
+            if (done) return;
+            done = true;
+            cleanup();
+            reject(new Error("统计超时"));
+        }, timeoutMs);
+
+        window[cbName] = data => {
+            if (done) return;
+            done = true;
+            window.clearTimeout(timer);
+            cleanup();
+            resolve(data);
+        };
+
+        const tag = document.createElement("script");
+        tag.src = "https://busuanzi.ibruce.info/busuanzi?jsonpCallback=" + cbName;
+        tag.async = true;
+        tag.onerror = () => {
+            if (done) return;
+            done = true;
+            window.clearTimeout(timer);
+            cleanup();
+            reject(new Error("统计脚本加载失败"));
+        };
+        (document.head || document.documentElement).appendChild(tag);
+    });
+}
+
+function loadStatisticsScript() {
+    // 先用上次成功的统计兜底，数字不跳成空
+    try {
+        const cached = JSON.parse(localStorage.getItem(STATS_CACHE_KEY) || "null");
+        if (cached && Date.now() - cached.at < 86400000) renderStats(cached.data);
+    } catch (e) { /* 忽略 */ }
+
+    fetchBusuanziJson(3500)
+        .then(data => {
+            if (!data || data.site_pv === undefined) throw new Error("数据为空");
+            renderStats(data);
+            try {
+                localStorage.setItem(STATS_CACHE_KEY, JSON.stringify({ data, at: Date.now() }));
+            } catch (e) { /* 忽略 */ }
+        })
+        .catch(() => {
+            // 一次失败再重试一次，仍失败才隐藏（2.5s）
+            fetchBusuanziJson(2500)
+                .then(renderStats)
+                .catch(hideStats);
+        });
 }
 
 // 本地缓存优先：二次访问秒出卡片，再静默校验 KV
